@@ -1,122 +1,36 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { io } from 'socket.io-client'
+import { Activity, Banknote, CalendarDays, ChevronDown, CircleHelp, LayoutDashboard, LogOut, Search, Scissors, Settings, UsersRound } from 'lucide-react'
+import { api } from './api'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+type DashboardData = { today_revenue: string; month_revenue: string; commissions_total: string; services_today: number }
+type Employee = { id: string; full_name: string; specialty: string | null; phone: string | null; commission_percent: string | null; is_active: boolean }
+type SalonService = { id: string; name: string; description: string | null; suggested_price: string; is_active: boolean }
+type ServiceRecord = { id: string; full_name: string; service_name_snapshot: string; performed_at: string; amount_charged: string; worker_commission: string; status: string }
+const currency = (amount?: string | number) => new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(Number(amount ?? 0))
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Login() {
+  const [username,setUsername]=useState(''); const [password,setPassword]=useState(''); const [error,setError]=useState(''); const [busy,setBusy]=useState(false); const navigate=useNavigate()
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setError(''); setBusy(true); try { const r=await api.post('/auth/login',{username,password}); localStorage.setItem('salon_token',r.data.data.accessToken); localStorage.setItem('salon_refresh',r.data.data.refreshToken); navigate('/') } catch { setError('No se pudo iniciar sesión. Revisa tus credenciales y la conexión local.') } finally { setBusy(false) } }
+  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="brand-mark"><Scissors size={23}/></div><p className="eyebrow">SALÓN · ADMINISTRACIÓN</p><h1>Bienvenida de nuevo</h1><p className="muted">Ingresa a tu espacio de gestión.</p><label>Usuario<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required/></label><label>Contraseña<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label>{error&&<p className="form-error">{error}</p>}<button className="primary wide" disabled={busy}>{busy?'Ingresando…':'Iniciar sesión'}</button><p className="login-foot"><span className="online-dot"/> Sistema local listo</p></form></main>
 }
-
-export default App
+function Shell({children}:{children:ReactNode}) {
+ const location=useLocation(); const navigate=useNavigate(); const links=[['/','Resumen',LayoutDashboard],['/employees','Trabajadores',UsersRound],['/services','Servicios',Scissors],['/records','Servicios realizados',CalendarDays],['/settlements','Liquidaciones',Banknote]] as const
+ return <div className="app-shell"><aside className="sidebar"><div className="side-brand"><div className="brand-mark"><Scissors size={20}/></div><div><strong>Salonera</strong><small>GESTIÓN LOCAL</small></div></div><div className="business-pill"><span className="salon-avatar">B</span><span><b>Mi salón</b><small>Plan local</small></span><ChevronDown size={16}/></div><p className="nav-label">MENÚ PRINCIPAL</p><nav>{links.map(([path,label,Icon])=><Link key={path} to={path} className={`nav-link ${location.pathname===path?'selected':''}`}><Icon size={18}/>{label}</Link>)}</nav><div className="sidebar-bottom"><Link to="/settings" className="nav-link"><Settings size={18}/>Configuración</Link><button className="nav-link" onClick={()=>{const refreshToken=localStorage.getItem('salon_refresh');if(refreshToken)void api.post('/auth/logout',{refreshToken});localStorage.removeItem('salon_token');localStorage.removeItem('salon_refresh');navigate('/login')}}><LogOut size={18}/>Cerrar sesión</button><div className="help-card"><CircleHelp size={19}/><div><b>¿Necesitas ayuda?</b><small>Consulta la guía del sistema</small></div></div><div className="local-status"><span className="online-dot"/> Operando en red local</div></div></aside><main className="main-area"><header className="topbar"><div className="breadcrumb">Panel <span>/</span> {links.find(([path])=>path===location.pathname)?.[1]??'Configuración'}</div><div className="top-actions"><button className="icon-button"><Search size={19}/></button><button className="profile-button"><span className="profile-avatar">AD</span><span><b>Administradora</b><small>Propietaria</small></span><ChevronDown size={16}/></button></div></header>{children}</main></div>
+}
+function Dashboard(){const [displayDate]=useState(()=>new Intl.DateTimeFormat('es-BO',{weekday:'long',day:'numeric',month:'long'}).format(new Date()).toUpperCase());const [data,setData]=useState<DashboardData>(); const [problem,setProblem]=useState(''); useEffect(()=>{let live=true; const load=()=>api.get('/admin/dashboard').then(r=>{if(live){setData(r.data.data as DashboardData);setProblem('')}}).catch(()=>{if(live)setProblem('No fue posible conectar con el servidor local.')});void load();const token=localStorage.getItem('salon_token');const socket=io(window.location.origin,{path:'/socket.io',auth:{token}});socket.on('service:created',load);socket.on('service:cancelled',load);socket.on('settlement:created',load);socket.on('settlement:paid',load);socket.on('dashboard:updated',load);return()=>{live=false;socket.disconnect()}},[])
+ return <Shell><section className="page"><div className="page-heading"><div><p className="eyebrow">{displayDate}</p><h1>Resumen del negocio</h1><p className="muted">Esto es lo que ocurre hoy en tu salón.</p></div><button className="date-button"><CalendarDays size={17}/> Hoy <ChevronDown size={16}/></button></div>{problem&&<div className="notice">{problem} Comprueba que backend y Wi-Fi estén activos.</div>}<div className="stat-grid"><article className="stat-card"><div className="stat-top"><span>Ingresos de hoy</span><span className="stat-icon blush"><Banknote size={19}/></span></div><strong>{currency(data?.today_revenue)}</strong><small className="positive">Ingresos registrados hoy</small></article><article className="stat-card"><div className="stat-top"><span>Ingresos del mes</span><span className="stat-icon lilac"><Activity size={19}/></span></div><strong>{currency(data?.month_revenue)}</strong><small>Desde el primer día del mes</small></article><article className="stat-card"><div className="stat-top"><span>Comisiones generadas</span><span className="stat-icon sand"><UsersRound size={19}/></span></div><strong>{currency(data?.commissions_total)}</strong><small>Acumulado de operaciones activas</small></article><article className="stat-card"><div className="stat-top"><span>Servicios de hoy</span><span className="stat-icon mint"><Scissors size={19}/></span></div><strong>{data?.services_today??'—'}</strong><small>Atenciones completadas</small></article></div><div className="dashboard-grid"><article className="panel revenue-panel"><div className="panel-heading"><div><h2>Actividad de ingresos</h2><p>Vista general de tus ingresos</p></div><button className="select-button">Esta semana <ChevronDown size={15}/></button></div><div className="chart-empty"><div className="chart-lines"><span/><span/><span/><span/></div><div className="chart-message"><span className="chart-symbol"><Activity size={22}/></span><b>Tu actividad aparecerá aquí</b><p>Registra servicios para ver la evolución de ingresos.</p></div></div><div className="chart-legend"><span><i className="legend-dot rose"/>Ingresos</span><span><i className="legend-dot lavender"/>Comisiones</span></div></article><article className="panel quick-panel"><div className="panel-heading"><div><h2>Accesos rápidos</h2><p>Atajos para tu jornada</p></div></div><Link to="/records" className="quick-action"><span className="quick-icon pink"><CalendarDays size={18}/></span><span><b>Registrar servicio</b><small>Agregar una atención realizada</small></span><span className="arrow">›</span></Link><Link to="/employees" className="quick-action"><span className="quick-icon purple"><UsersRound size={18}/></span><span><b>Nuevo trabajador</b><small>Gestionar tu equipo</small></span><span className="arrow">›</span></Link><Link to="/services" className="quick-action"><span className="quick-icon yellow"><Scissors size={18}/></span><span><b>Administrar servicios</b><small>Revisar tu catálogo</small></span><span className="arrow">›</span></Link></article></div><article className="panel recent-panel"><div className="panel-heading"><div><h2>Actividad reciente</h2><p>Últimos movimientos registrados</p></div><Link to="/records" className="text-link">Ver todos</Link></div><div className="empty-row"><span className="empty-icon"><Activity size={18}/></span><span><b>Aún no hay actividad</b><small>Los servicios registrados aparecerán aquí.</small></span></div></article></section></Shell>}
+function DataPage({kind}:{kind:'employees'|'services'|'records'}){
+ const[currentDateTime]=useState(()=>new Date().toISOString().slice(0,16));const[rows,setRows]=useState<Array<Employee|SalonService|ServiceRecord>>([]);const[error,setError]=useState('');const[showForm,setShowForm]=useState(false);const[busy,setBusy]=useState(false);const[employees,setEmployees]=useState<Employee[]>([]);const[services,setServices]=useState<SalonService[]>([]);const[employeeId,setEmployeeId]=useState('');const[serviceId,setServiceId]=useState('');const[price,setPrice]=useState('');const path=kind==='employees'?'/admin/employees':kind==='services'?'/admin/services':'/admin/service-records';const title=kind==='employees'?'Trabajadores':kind==='services'?'Servicios':'Servicios realizados';
+ const load=()=>api.get(path).then(r=>setRows(r.data.data as Array<Employee|SalonService|ServiceRecord>)).catch(()=>setError('No se pudo cargar la información desde el servidor local.'));
+ useEffect(()=>{const fetchRows=()=>api.get(path).then(r=>setRows(r.data.data as Array<Employee|SalonService|ServiceRecord>)).catch(()=>setError('No se pudo cargar la información desde el servidor local.'));void fetchRows();if(kind==='records'){void api.get('/admin/employees').then(r=>setEmployees(r.data.data as Employee[]));void api.get('/admin/services').then(r=>setServices(r.data.data as SalonService[]))}},[path,kind]);
+ async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');const form=new FormData(event.currentTarget);try{if(kind==='employees'){await api.post(path,{username:form.get('username'),password:form.get('password'),fullName:form.get('fullName'),phone:form.get('phone')||undefined,specialty:form.get('specialty')||undefined,commissionPercent:Number(form.get('commissionPercent'))})}else if(kind==='services'){await api.post(path,{name:form.get('name'),description:form.get('description')||undefined,suggestedPrice:form.get('suggestedPrice')})}else{await api.post(path,{employeeId,serviceId,amountCharged:price,paymentMethod:form.get('paymentMethod'),performedAt:new Date(String(form.get('performedAt'))).toISOString(),notes:form.get('notes')||undefined})}setShowForm(false);await load()}catch{setError('No se pudo guardar. Revisa los datos e intenta de nuevo.')}finally{setBusy(false)}}
+ return <Shell><section className="page"><div className="page-heading"><div><p className="eyebrow">GESTIÓN DEL SALÓN</p><h1>{title}</h1><p className="muted">Administra la información de tu negocio.</p></div><button className="primary" onClick={()=>setShowForm(v=>!v)}>{showForm?'Cerrar':kind==='records'?'+ Registrar servicio':`+ Agregar ${kind==='employees'?'trabajador':'servicio'}`}</button></div>{error&&<div className="notice">{error}</div>}{showForm&&<form className="panel data-form" onSubmit={submit}><h2>{kind==='employees'?'Nuevo trabajador':kind==='services'?'Nuevo servicio':'Registrar servicio realizado'}</h2><div className="form-grid">{kind==='employees'?<><label>Nombre completo<input name="fullName" required/></label><label>Usuario<input name="username" minLength={3} required/></label><label>Contraseña inicial<input type="password" name="password" minLength={10} required/></label><label>Teléfono<input name="phone"/></label><label>Especialidad<input name="specialty"/></label><label>Comisión (%)<input name="commissionPercent" type="number" min="0" max="100" step="0.01" required/></label></>:kind==='services'?<><label>Nombre del servicio<input name="name" required/></label><label>Precio sugerido (BOB)<input name="suggestedPrice" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" required/></label><label className="full-field">Descripción<input name="description"/></label></>:<><label>Trabajador<select value={employeeId} onChange={e=>setEmployeeId(e.target.value)} required><option value="">Selecciona</option>{employees.filter(e=>e.is_active).map(e=><option key={e.id} value={e.id}>{e.full_name}</option>)}</select></label><label>Servicio<select value={serviceId} onChange={e=>{setServiceId(e.target.value);setPrice(services.find(s=>s.id===e.target.value)?.suggested_price??'')}} required><option value="">Selecciona</option>{services.filter(s=>s.is_active).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Precio cobrado (BOB)<input value={price} onChange={e=>setPrice(e.target.value)} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" required/></label><label>Fecha y hora<input name="performedAt" type="datetime-local" defaultValue={currentDateTime} required/></label><label>Forma de pago<select name="paymentMethod"><option value="CASH">Efectivo</option><option value="TRANSFER">Transferencia</option><option value="OTHER">Otro</option></select></label><label>Observaciones<input name="notes"/></label></>}</div><div className="form-actions"><button type="button" className="select-button" onClick={()=>setShowForm(false)}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Guardar'}</button></div></form>}<div className="panel table-panel"><div className="table-toolbar"><span>{rows.length} registros</span><button className="select-button"><Search size={15}/> Buscar</button></div>{rows.length===0?<div className="empty-state"><span className="empty-icon"><Activity size={22}/></span><b>No hay registros para mostrar</b><p>Cuando agregues información, aparecerá en esta lista.</p></div>:<div className="table-wrap"><table><thead><tr>{kind==='employees'?<><th>TRABAJADOR</th><th>ESPECIALIDAD</th><th>COMISIÓN</th><th>ESTADO</th></>:kind==='services'?<><th>SERVICIO</th><th>DESCRIPCIÓN</th><th>PRECIO SUGERIDO</th><th>ESTADO</th></>:<><th>TRABAJADOR</th><th>SERVICIO</th><th>FECHA</th><th>IMPORTE</th><th>COMISIÓN</th><th>ESTADO</th></>}</tr></thead><tbody>{rows.map((row,i)=>kind==='employees'?<tr key={(row as Employee).id}><td><b>{(row as Employee).full_name}</b><small>{(row as Employee).phone??'—'}</small></td><td>{(row as Employee).specialty??'—'}</td><td>{(row as Employee).commission_percent??'—'}%</td><td><span className="status active">Activo</span></td></tr>:kind==='services'?<tr key={(row as SalonService).id}><td><b>{(row as SalonService).name}</b></td><td>{(row as SalonService).description??'—'}</td><td>{currency((row as SalonService).suggested_price)}</td><td><span className="status active">Activo</span></td></tr>:<tr key={(row as ServiceRecord).id??i}><td>{(row as ServiceRecord).full_name}</td><td>{(row as ServiceRecord).service_name_snapshot}</td><td>{new Date((row as ServiceRecord).performed_at).toLocaleDateString('es-BO')}</td><td>{currency((row as ServiceRecord).amount_charged)}</td><td>{currency((row as ServiceRecord).worker_commission)}</td><td>{(row as ServiceRecord).status}</td></tr>)}</tbody></table></div>}</div></section></Shell>
+}
+type Settlement={id:string;employee_id:string;full_name:string;period_start:string;period_end:string;commission_total:string;advances_total:string;amount_paid:string;status:'PENDING'|'PARTIAL'|'PAID'}
+function SettlementsPage(){const[today]=useState(()=>new Date().toISOString().slice(0,10));const[rows,setRows]=useState<Settlement[]>([]);const[employees,setEmployees]=useState<Employee[]>([]);const[employeeId,setEmployeeId]=useState('');const[start,setStart]=useState(today);const[end,setEnd]=useState(today);const[error,setError]=useState('');const[paying,setPaying]=useState('');const[busy,setBusy]=useState(false);const load=()=>api.get('/admin/settlements').then(r=>setRows(r.data.data as Settlement[])).catch(()=>setError('No se pudieron cargar las liquidaciones.'));useEffect(()=>{void load();void api.get('/admin/employees').then(r=>setEmployees(r.data.data as Employee[]))},[]);async function create(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await api.post('/admin/settlements',{employeeId,periodStart:start,periodEnd:end});await load()}catch{setError('No hay comisiones pendientes en ese período o los datos son inválidos.')}finally{setBusy(false)}}async function pay(e:FormEvent<HTMLFormElement>,id:string){e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget);try{await api.post(`/admin/settlements/${id}/payments`,{amount:f.get('amount'),paymentMethod:f.get('paymentMethod')});setPaying('');await load()}catch{setError('No se pudo registrar el pago. Verifica el saldo pendiente.')}finally{setBusy(false)}}return <Shell><section className="page"><div className="page-heading"><div><p className="eyebrow">PAGOS Y COMISIONES</p><h1>Liquidaciones</h1><p className="muted">Crea períodos de pago y registra los abonos al equipo.</p></div></div>{error&&<div className="notice">{error}</div>}<form className="panel settlement-form" onSubmit={create}><label>Trabajador<select value={employeeId} onChange={e=>setEmployeeId(e.target.value)} required><option value="">Selecciona trabajador</option>{employees.map(e=><option key={e.id} value={e.id}>{e.full_name}</option>)}</select></label><label>Desde<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Hasta<input type="date" value={end} onChange={e=>setEnd(e.target.value)} required/></label><button className="primary" disabled={busy}>Crear liquidación</button></form><div className="settlement-list">{rows.map(row=><article className="panel settlement-card" key={row.id}><div><b>{row.full_name}</b><small>{row.period_start} — {row.period_end}</small><span className={`status ${row.status==='PAID'?'active':''}`}>{row.status==='PAID'?'Pagada':row.status==='PARTIAL'?'Parcial':'Pendiente'}</span></div><div><small>Comisión acumulada</small><b>{currency(row.commission_total)}</b></div><div><small>Pagado</small><b>{currency(row.amount_paid)}</b></div>{row.status!=='PAID'&&<button className="select-button" onClick={()=>setPaying(paying===row.id?'':row.id)}>Registrar pago</button>}{paying===row.id&&<form className="pay-form" onSubmit={e=>void pay(e,row.id)}><input name="amount" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" placeholder="Monto" required/><select name="paymentMethod"><option value="CASH">Efectivo</option><option value="TRANSFER">Transferencia</option><option value="OTHER">Otro</option></select><button className="primary" disabled={busy}>Guardar pago</button></form>}</article>)}{rows.length===0&&<div className="panel empty-state"><b>Aún no hay liquidaciones</b><p>Crea una liquidación para registrar el período de pago.</p></div>}</div></section></Shell>}
+function Guard(){return localStorage.getItem('salon_token')?<Dashboard/>:<Navigate to="/login" replace/>}
+export default function App(){return <Routes><Route path="/login" element={<Login/>}/><Route path="/" element={<Guard/>}/><Route path="/employees" element={localStorage.getItem('salon_token')?<DataPage kind="employees"/>:<Navigate to="/login" replace/>}/><Route path="/services" element={localStorage.getItem('salon_token')?<DataPage kind="services"/>:<Navigate to="/login" replace/>}/><Route path="/records" element={localStorage.getItem('salon_token')?<DataPage kind="records"/>:<Navigate to="/login" replace/>}/><Route path="/settlements" element={localStorage.getItem('salon_token')?<SettlementsPage/>:<Navigate to="/login" replace/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>}
