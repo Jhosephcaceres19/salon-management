@@ -2,7 +2,7 @@ import "dotenv/config";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { pool } from "./db.js";
+import { pool } from "./infrastructure/database/pool.js";
 
 const directory = join(
   dirname(fileURLToPath(import.meta.url)),

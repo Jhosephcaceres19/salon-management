@@ -1,21 +1,16 @@
-import { Router } from "express";
+import type { RequestHandler } from "express";
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
-import { z } from "zod";
-import { pool } from "../db.js";
-import { signAccessToken } from "../security.js";
+import { pool } from "../../infrastructure/database/pool.js";
+import { signAccessToken } from "../../shared/security/auth.middleware.js";
+import { loginSchema, refreshTokenInput } from "./auth.schemas.js";
 
-export const authRouter = Router();
-const loginSchema = z.object({
-  username: z.string().trim().min(1).max(100),
-  password: z.string().min(1).max(200),
-});
 const attempts = new Map<string, { count: number; until: number }>();
 const hashToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 const issueRefreshToken = (): string => randomBytes(48).toString("base64url");
 
-authRouter.post("/login", async (req, res, next) => {
+export const login: RequestHandler = async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -106,11 +101,10 @@ authRouter.post("/login", async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
-authRouter.post("/refresh", async (req, res, next) => {
-  const parsed = z
-    .object({ refreshToken: z.string().min(40).max(200) })
-    .safeParse(req.body);
+};
+
+export const refreshSession: RequestHandler = async (req, res, next) => {
+  const parsed = refreshTokenInput.safeParse(req.body);
   if (!parsed.success) {
     res
       .status(400)
@@ -181,11 +175,10 @@ authRouter.post("/refresh", async (req, res, next) => {
   } finally {
     client.release();
   }
-});
-authRouter.post("/logout", async (req, res, next) => {
-  const parsed = z
-    .object({ refreshToken: z.string().min(40).max(200) })
-    .safeParse(req.body);
+};
+
+export const logout: RequestHandler = async (req, res, next) => {
+  const parsed = refreshTokenInput.safeParse(req.body);
   if (parsed.success) {
     try {
       await pool.query(
@@ -198,4 +191,4 @@ authRouter.post("/logout", async (req, res, next) => {
     }
   }
   res.json({ success: true, data: { loggedOut: true } });
-});
+};

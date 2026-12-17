@@ -22,3 +22,7 @@ Las credenciales de administrador se crearán mediante un flujo inicial seguro a
 En Linux, permite TCP 3000 solo desde la subred privada del local (por ejemplo `ufw allow from 192.168.1.0/24 to any port 3000 proto tcp`; ajusta la subred real). En Windows, crea una regla entrante TCP 3000 limitada al perfil Privado y a la subred local. No abras TCP 5432: Docker lo mantiene en loopback. El puerto 5173 solo se usa durante desarrollo.
 
 La guía OpenAPI está en `openapi.yaml`. Los endpoints `/api/v1/worker/*` filtran por el trabajador autenticado en el backend.
+
+## Organización del código
+
+Consulta [ARCHITECTURE.md](ARCHITECTURE.md) para el mapa de módulos y las reglas para agregar rutas y funcionalidades.

@@ -1,12 +1,12 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { authRouter } from "./routes/auth.js";
-import { adminRouter } from "./routes/admin.js";
-import { workerRouter } from "./routes/worker.js";
+import { router as authRouter } from "../modules/auth/auth.routes.js";
+import { adminRouter } from "../modules/admin/admin.routes.js";
+import { router as workerRouter } from "../modules/worker/worker.routes.js";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allowedOrigins } from "./config.js";
+import { allowedOrigins } from "../config/network.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -29,7 +29,7 @@ app.use("/api/v1/worker", workerRouter);
 if (process.env.NODE_ENV === "production") {
   const frontendDist = resolve(
     dirname(fileURLToPath(import.meta.url)),
-    "../../frontend/admin-web/dist",
+    "../../../frontend/admin-web/dist",
   );
   app.use(express.static(frontendDist));
   app.get("/{*path}", (_req, res) =>

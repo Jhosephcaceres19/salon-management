@@ -1,6 +1,6 @@
 import "dotenv/config";
 import bcrypt from "bcrypt";
-import { pool } from "./db.js";
+import { pool } from "./infrastructure/database/pool.js";
 
 const username = process.env.ADMIN_USERNAME?.trim();
 const password = process.env.ADMIN_PASSWORD;

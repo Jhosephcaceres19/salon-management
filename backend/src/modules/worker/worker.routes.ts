@@ -1,0 +1,10 @@
+import { Router } from "express";
+import { requireAuth, requireRole } from "../../shared/security/auth.middleware.js";
+import { getProfile, getServices, getCommissions, getSettlements, getDashboard } from "./worker.controller.js";
+export const router = Router();
+router.use(requireAuth, requireRole("WORKER"));
+router.get("/profile", getProfile);
+router.get("/services", getServices);
+router.get("/commissions", getCommissions);
+router.get("/settlements", getSettlements);
+router.get("/dashboard", getDashboard);

@@ -1,8 +1,8 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
-import type { AuthUser } from "./security.js";
-import { allowedOrigins } from "./config.js";
+import type { AuthUser } from "../../shared/security/auth.middleware.js";
+import { allowedOrigins } from "../../config/network.js";
 
 let socketServer: Server | undefined;
 export function attachRealtime(server: HttpServer): Server {
